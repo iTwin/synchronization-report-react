@@ -1,0 +1,91 @@
+# Publishes @itwin/synchronization-report-react to npmjs using npm trusted publishing (OIDC).
+# A release is published when package.json on main has a version newer than the one on npm.
+
+name: Publish
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      should-publish: ${{ steps.check.outputs.should-publish }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node.js 14.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 14.x
+      - run: yarn install
+      - run: yarn lint:copyright ${{ github.workspace }}/*/**.{js,ts,tsx,scss}
+      - run: yarn build:package
+
+      - name: Check if should publish
+        id: check
+        run: |
+          pkgName=$(node -p "require('./package.json').name")
+          pkgVer=$(node -p "require('./package.json').version")
+          ver=$(npm view "$pkgName" version 2>/dev/null || true)
+          if [ -z "$ver" ]; then
+            ver=0.0.0
+            echo "Server version is empty"
+          fi
+          echo "Server version found: $ver"
+          echo "Local version found: $pkgVer"
+          if [ "$ver" != "$pkgVer" ] && [ "$(printf '%s\n' "$ver" "$pkgVer" | sort -V | head -n1)" = "$ver" ]; then
+            newer=true
+          else
+            newer=false
+          fi
+          echo "Should publish: $newer"
+          echo "should-publish=$newer" >> "$GITHUB_OUTPUT"
+          echo "version=$pkgVer" >> "$GITHUB_OUTPUT"
+
+      - name: npm pack
+        if: steps.check.outputs.should-publish == 'true'
+        run: npm pack
+
+      - name: Upload tarball
+        if: steps.check.outputs.should-publish == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tarball
+          path: itwin-synchronization-report-react-${{ steps.check.outputs.version }}.tgz
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.should-publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing requires npm >= 11.5.1.
+      - name: Check npm version
+        run: npx --yes semver@7 -r '>=11.5.1' "$(npm --version)"
+
+      - name: Download tarball
+        uses: actions/download-artifact@v4
+        with:
+          name: tarball
+
+      # No token: authentication uses npm trusted publishing (OIDC), which also generates provenance.
+      - name: Publish to npmjs
+        run: npm publish "itwin-synchronization-report-react-${{ needs.build.outputs.version }}.tgz" --tag latest --access public
