@@ -1,6 +1,10 @@
 {
   "name": "@itwin/synchronization-report-react",
   "version": "2.3.12",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/iTwin/synchronization-report-react.git"
+  },
   "files": [
     "dist"
   ],
