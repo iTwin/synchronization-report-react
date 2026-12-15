@@ -97,6 +97,7 @@ const helpArticles: { [issueId: string]: string } = {
   DgnV8_0211: `${NewKBArticleBaseUrl}KB0051795#DgnV8_0211`,
   DgnV8_0212: `${NewKBArticleBaseUrl}KB0098355#DgnV8_0212`,
   DgnV8_0213: `${NewKBArticleBaseUrl}KB0098355#DgnV8_0213`,
+  DgnV8_0215: `${NewKBArticleBaseUrl}KB0098331#DgnV8_0215`,
   DgnV8_01344: `${NewKBArticleBaseUrl}KB0098320#DgnV8_01344`,
   Dwg_0089: `${NewKBArticleBaseUrl}KB0098329#Dwg_0089`,
   Dwg_0103: `${NewKBArticleBaseUrl}KB0098314#Dwg_0103`,
